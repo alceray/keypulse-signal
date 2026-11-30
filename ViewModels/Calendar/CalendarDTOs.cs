@@ -40,7 +40,6 @@ public sealed class CalendarDaySummary
 public sealed record CalendarDeviceDetail
 {
     public IReadOnlyList<CalendarBuildRow> Builds { get; init; } = [];
-    public string BuildsMessage { get; init; } = "";
     public string DeviceId { get; init; } = "";
     public string DeviceName { get; init; } = "";
     public DeviceTypes DeviceType { get; init; } = DeviceTypes.Unknown;

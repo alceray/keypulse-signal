@@ -30,7 +30,6 @@ public sealed class CalendarViewModel : ToastMessageViewModelBase
     private bool _changingBuild;
     public ICommand EditBuildCommand { get; }
     public ICommand DeleteBuildCommand { get; }
-    public ICommand ReloadBuildsCommand { get; }
 
     // UI-only realtime overlay state for today's row/details.
     private readonly object _liveInputLock = new();
@@ -146,7 +145,6 @@ public sealed class CalendarViewModel : ToastMessageViewModelBase
             async p => await DeleteBuildAsync((CalendarBuildRow)p!),
             p => p is CalendarBuildRow && !_changingBuild
         );
-        ReloadBuildsCommand = new RelayCommand(async _ => await ReloadBuildsAsync(), _ => !_changingBuild);
         _builds.Changed += PartsChanged;
 
         var today = DateOnly.FromDateTime(DateTime.Now);
@@ -364,7 +362,8 @@ public sealed class CalendarViewModel : ToastMessageViewModelBase
         {
             var statRows = await Task.Run(() => _dailyStatsService.GetVisibleDailyDeviceStats(day, day));
             details = CalendarSummaryBuilder.BuildDayDetails(statRows, GetDevicesById(), isToday);
-            await _builds.LoadAsync();
+            if (!await _builds.LoadAsync() && !_disposed && _selectedDay?.Day == day && _builds.LoadError is { } error)
+                ToastMessage = error;
             _partsCache.Clear();
         }
         catch (Exception ex)
@@ -823,11 +822,7 @@ public sealed class CalendarViewModel : ToastMessageViewModelBase
                     : saved.Builds.Select((build, index) => new CalendarBuildRow(saved, build, index + 1)).ToArray();
             _partsCache[detail.DeviceId] = rows;
         }
-        return detail with
-        {
-            Builds = rows,
-            BuildsMessage = _builds.LoadError ?? (rows.Count == 0 ? "No build recorded" : ""),
-        };
+        return detail with { Builds = rows };
     }
 
     private void PartsChanged(string id, DateOnly day)
@@ -874,29 +869,6 @@ public sealed class CalendarViewModel : ToastMessageViewModelBase
             var result = await _builds.DeleteAsync(row.Day, row.Build.BuildKey);
             if (!_disposed)
                 ToastMessage = result.Succeeded ? "Build deleted" : result.Error ?? "Could not delete build.";
-        }
-        finally
-        {
-            _changingBuild = false;
-            CommandManager.InvalidateRequerySuggested();
-        }
-    }
-
-    private async Task ReloadBuildsAsync()
-    {
-        _changingBuild = true;
-        CommandManager.InvalidateRequerySuggested();
-        try
-        {
-            await _builds.LoadAsync(retry: true);
-            if (_disposed || _selectedDay == null)
-                return;
-            _partsCache.Clear();
-            for (var i = 0; i < SelectedDayDetails.Count; i++)
-                if (SelectedDayDetails[i].DeviceType == DeviceTypes.Keyboard)
-                    SelectedDayDetails[i] = WithBuilds(SelectedDayDetails[i], _selectedDay.Day);
-            if (_builds.LoadError != null)
-                ToastMessage = _builds.LoadError;
         }
         finally
         {
