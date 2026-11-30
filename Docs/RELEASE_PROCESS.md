@@ -5,15 +5,10 @@ This document is the canonical release runbook (commands and behavior details). 
 
 ## Versioning Scheme
 
-The git tag is the single source of truth for release versions. The workflow automatically injects versions from the tag into the build — no manual version bumps in
-`KeyPulse.csproj` or `Installer/KeyPulse.iss` are required for GitHub releases.
-
-- `KeyPulse.csproj` `Version` and `FileVersion` are overridden at publish time via MSBuild `/p:` args
-- `Installer/KeyPulse.iss` `AppVersion` is overridden at compile time via `/DAppVersion=...`
-
-`KeyPulse.csproj` may keep a developer-default version (e.g.
-`1.2.0`) for local builds. It does not need to be bumped before tagging, though keeping it in sync
-with the latest tag is good hygiene.
+Set the release version once in the newest numbered heading in `CHANGELOG.md`.
+The app and release scripts read that version. The release script creates the matching tag,
+which GitHub Actions uses to version the app and installer. Direct Inno Setup builds read
+the version from the published executable.
 
 ## Automated Release (GitHub Actions)
 
@@ -32,8 +27,7 @@ Pushing a version tag triggers the release workflow (`.github/workflows/release.
    (an `### Added` section), the **patch** for fixes-only releases, and the **major** for breaking
    changes. The changelog's section headings are the quickest tell — any `### Added` entries mean a
    minor, not a patch.
-2. Add the matching `## [<version>] - <date>` entry to `CHANGELOG.md`, and bump `Version` /
-   `FileVersion` in `KeyPulse.csproj` for the new release.
+2. Add a `## [<version>] - <date>` heading above previous releases in `CHANGELOG.md` and list user-facing changes.
 3. Commit and push.
 4. Push a version tag with the helper script:
    ```powershell

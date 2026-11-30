@@ -7,8 +7,9 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>KeyPulse Signal</AssemblyName>
-    <Version>1.5.2</Version>
-    <FileVersion>1.5.2.0</FileVersion>
+    <!-- Use the newest numbered changelog heading, skipping Unreleased. -->
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/CHANGELOG.md')), '(?m)(?&lt;=^## \[)\d+\.\d+\.\d+(?=\])').Value)</Version>
+    <FileVersion>$(Version).0</FileVersion>
     <ApplicationIcon>Assets\keypulse-signal-icon.ico</ApplicationIcon>
     <!-- Verification output can contain copied XAML; never compile it as application source. -->
     <DefaultItemExcludes>$(DefaultItemExcludes);artifacts\**</DefaultItemExcludes>

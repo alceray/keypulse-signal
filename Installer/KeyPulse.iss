@@ -4,7 +4,7 @@
 
 #define AppName "KeyPulse Signal"
 #ifndef AppVersion
-  #define AppVersion "1.5.2"
+  #define AppVersion RemoveFileExt(GetVersionNumbersString(SourcePath + "..\publish\KeyPulse Signal.exe"))
 #endif
 #define AppPublisher "KeyPulse Signal"
 #define AppExeName "KeyPulse Signal.exe"

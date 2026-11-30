@@ -14,12 +14,8 @@ $root = Split-Path $PSScriptRoot -Parent
 Set-Location $root
 
 if (-not $Version) {
-    [xml]$project = Get-Content -LiteralPath (Join-Path $root "KeyPulse.csproj") -Raw
-    $versionNode = $project.SelectSingleNode('/Project/PropertyGroup/Version')
-    if ($null -eq $versionNode -or [string]::IsNullOrWhiteSpace($versionNode.InnerText)) {
-        throw "KeyPulse.csproj has no Version value. Set it or pass -Version explicitly."
-    }
-    $Version = $versionNode.InnerText.Trim()
+    $Version = dotnet msbuild KeyPulse.csproj -getProperty:Version
+    if ($LASTEXITCODE -ne 0 -or !$Version) { throw "Could not read the project version." }
     Write-Host "Using project version: $Version" -ForegroundColor Cyan
 }
 

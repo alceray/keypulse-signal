@@ -17,14 +17,12 @@ Write-Host "=== KeyPulse Signal Local Release Build ===" -ForegroundColor Cyan
 
 # Resolve version
 if (-not $Version) {
-    [xml]$csproj = Get-Content "KeyPulse.csproj"
-    $Version = $csproj.SelectSingleNode('//Project/PropertyGroup/Version').InnerText
+    $Version = dotnet msbuild KeyPulse.csproj -getProperty:Version
+    if ($LASTEXITCODE -ne 0 -or !$Version) { throw "Could not read the project version." }
     Write-Host "No version specified — using csproj default: $Version" -ForegroundColor Yellow
 }
 
-$fileVersion = "$Version.0"
 Write-Host "Version:     $Version"
-Write-Host "FileVersion: $fileVersion"
 
 $publishDir = Join-Path $root "publish"
 
@@ -38,7 +36,7 @@ if (Test-Path $publishDir) {
     Remove-Item $publishDir -Recurse -Force
 }
 
-dotnet publish "KeyPulse.csproj" -c Release -r win-x64 --no-self-contained --no-restore -o $publishDir /p:Version=$Version /p:FileVersion=$fileVersion
+dotnet publish "KeyPulse.csproj" -c Release -r win-x64 --no-self-contained --no-restore -o $publishDir /p:Version=$Version
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed." }
 
 # Build installer
